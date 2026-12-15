@@ -4,7 +4,12 @@ import 'package:graphql_app/core/router/app_routes.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  runApp(const ProviderScope(child: MyApp()));
+  runApp(
+    // Riverpod 3 retries a failed provider up to 10 times by default, which
+    // keeps the user waiting ~38s before an error shows. Pages offer a retry
+    // button instead.
+    ProviderScope(retry: (_, _) => null, child: const MyApp()),
+  );
 }
 
 class MyApp extends StatelessWidget {

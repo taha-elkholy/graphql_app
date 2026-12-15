@@ -15,7 +15,16 @@ final dioProvider = Provider<Dio>((ref) {
   );
   // Prints every request, so a screen's REST calls can be counted against
   // its single GraphQL call.
-  if (kDebugMode) dio.interceptors.add(LogInterceptor(requestBody: true));
+  if (kDebugMode) {
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          debugPrint('${options.method} ${options.uri}');
+          handler.next(options);
+        },
+      ),
+    );
+  }
   return dio;
 });
 
