@@ -63,25 +63,32 @@ class CharacterModel {
 }
 
 class LastLocationModel {
-  const LastLocationModel({this.name, this.dimension});
+  const LastLocationModel({this.id, this.name, this.dimension});
 
+  // REST sends ids as numbers and GraphQL as strings, so both are read as text.
   factory LastLocationModel.fromMap(Map<String, dynamic> map) {
     return LastLocationModel(
+      id: map['id']?.toString(),
       name: map['name'] as String?,
       dimension: map['dimension'] as String?,
     );
   }
 
+  final String? id;
   final String? name;
   final String? dimension;
 }
 
 class EpisodeModel {
-  const EpisodeModel({this.name});
+  const EpisodeModel({this.id, this.name});
 
   factory EpisodeModel.fromMap(Map<String, dynamic> map) {
-    return EpisodeModel(name: map['name'] as String?);
+    return EpisodeModel(
+      id: map['id']?.toString(),
+      name: map['name'] as String?,
+    );
   }
 
+  final String? id;
   final String? name;
 }

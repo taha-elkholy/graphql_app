@@ -1,0 +1,114 @@
+import 'package:graphql_app/core/network/api_client.dart';
+import 'package:graphql_app/features/characters/data/datasources/characters_remote_data_source.dart';
+import 'package:graphql_app/features/characters/data/models/character_model.dart';
+
+/// REST needs three requests for what GraphQL returns in one: the characters
+/// page, then the locations and the first episodes, each fetched in one batch.
+class CharactersRestDataSource implements CharactersRemoteDataSource {
+  const CharactersRestDataSource(this._client);
+
+  final ApiClient _client;
+
+  @override
+  Future<CharactersPageModel> getCharacters({required int page}) async {
+    final charactersPage = await _client.get(
+      '/api/character',
+      queryParameters: {'page': page},
+      parse: (json) => _parsePage(json as Map<String, dynamic>, page),
+    );
+    final characters = charactersPage.results ?? const [];
+
+    final locations = await _getByIds(
+      '/api/location',
+      characters.map((character) => character.location?.id),
+      LastLocationModel.fromMap,
+    );
+    final episodes = await _getByIds(
+      '/api/episode',
+      characters.map((character) => character.episode?.firstOrNull?.id),
+      EpisodeModel.fromMap,
+    );
+
+    return CharactersPageModel(
+      info: charactersPage.info,
+      results: characters
+          .map((character) => _combine(character, locations, episodes))
+          .toList(),
+    );
+  }
+
+  Future<Map<String, T>> _getByIds<T>(
+    String path,
+    Iterable<String?> ids,
+    T Function(Map<String, dynamic> json) fromMap,
+  ) async {
+    final uniqueIds = ids.nonNulls.toSet();
+    if (uniqueIds.isEmpty) return {};
+
+    return _client.get(
+      '$path/${uniqueIds.join(',')}',
+      parse: (json) {
+        // One id returns a single object, several ids return a list.
+        final items = json is List ? json : [json];
+        return {
+          for (final item in items.cast<Map<String, dynamic>>())
+            '${item['id']}': fromMap(item),
+        };
+      },
+    );
+  }
+
+  CharactersPageModel _parsePage(Map<String, dynamic> json, int page) {
+    final info = json['info'] as Map<String, dynamic>?;
+    final results = json['results'] as List<dynamic>? ?? const [];
+    return CharactersPageModel(
+      info: PageInfoModel(next: info?['next'] == null ? null : page + 1),
+      results: results
+          .map((item) => _parseCharacter(item as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  /// A REST character holds only a url for its location and each episode, so
+  /// it keeps their ids here and gets the rest from the batched requests.
+  CharacterModel _parseCharacter(Map<String, dynamic> json) {
+    final location = json['location'] as Map<String, dynamic>?;
+    final episodeUrls = json['episode'] as List<dynamic>?;
+    return CharacterModel(
+      id: json['id']?.toString(),
+      name: json['name'] as String?,
+      image: json['image'] as String?,
+      status: json['status'] as String?,
+      species: json['species'] as String?,
+      location: LastLocationModel(
+        id: _idFromUrl(location?['url'] as String?),
+        name: location?['name'] as String?,
+      ),
+      episode: [
+        EpisodeModel(id: _idFromUrl(episodeUrls?.firstOrNull as String?)),
+      ],
+    );
+  }
+
+  String? _idFromUrl(String? url) {
+    final id = url?.split('/').last;
+    return id == null || id.isEmpty ? null : id;
+  }
+
+  CharacterModel _combine(
+    CharacterModel character,
+    Map<String, LastLocationModel> locations,
+    Map<String, EpisodeModel> episodes,
+  ) {
+    final firstEpisode = episodes[character.episode?.firstOrNull?.id];
+    return CharacterModel(
+      id: character.id,
+      name: character.name,
+      image: character.image,
+      status: character.status,
+      species: character.species,
+      location: locations[character.location?.id] ?? character.location,
+      episode: firstEpisode == null ? const [] : [firstEpisode],
+    );
+  }
+}
