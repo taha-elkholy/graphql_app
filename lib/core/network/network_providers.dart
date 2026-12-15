@@ -22,3 +22,15 @@ final dioProvider = Provider<Dio>((ref) {
 final apiClientProvider = Provider<ApiClient>(
   (ref) => ApiClient(ref.watch(dioProvider)),
 );
+
+/// On, every request goes over GraphQL; off, over REST.
+final useGraphQLProvider = NotifierProvider<UseGraphQLNotifier, bool>(
+  UseGraphQLNotifier.new,
+);
+
+class UseGraphQLNotifier extends Notifier<bool> {
+  @override
+  bool build() => true;
+
+  void toggle() => state = !state;
+}
