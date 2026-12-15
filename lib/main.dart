@@ -1,4 +1,5 @@
-import 'package:graphql_app/home_page.dart';
+import 'package:graphql_app/core/router/app_router.dart';
+import 'package:graphql_app/core/router/app_routes.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -12,9 +13,9 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'GraphQL App',
-      debugShowCheckedModeBanner: false,
       theme: ThemeData(colorScheme: .fromSeed(seedColor: Colors.deepPurple)),
-      home: const HomePage(),
+      initialRoute: AppRoutes.characters,
+      onGenerateRoute: AppRouter.onGenerateRoute,
     );
   }
 }
