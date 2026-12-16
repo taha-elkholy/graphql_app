@@ -122,15 +122,18 @@ class _LocationTile extends StatelessWidget {
   final IconData icon;
   final LocationDetailsEntity location;
 
+  // An unknown place comes back with no residents, so a count of zero would
+  // be a made-up fact.
   String get _summary => [
     location.type,
     location.dimension,
-    '${location.residentsCount} residents',
+    if (location.residentsCount > 0) '${location.residentsCount} residents',
   ].where((part) => part.isNotEmpty).join(' · ');
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final summary = _summary;
 
     return Column(
       crossAxisAlignment: .start,
@@ -145,7 +148,7 @@ class _LocationTile extends StatelessWidget {
           contentPadding: .zero,
           leading: Icon(icon),
           title: Text(location.name),
-          subtitle: Text(_summary),
+          subtitle: summary.isEmpty ? null : Text(summary),
         ),
       ],
     );
