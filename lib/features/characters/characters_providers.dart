@@ -8,7 +8,7 @@ import 'package:graphql_app/features/characters/domain/repositories/characters_r
 
 final charactersGraphQLDataSourceProvider =
     Provider<CharactersRemoteDataSource>(
-      (ref) => CharactersGraphQLDataSource(ref.watch(apiClientProvider)),
+      (ref) => CharactersGraphQLDataSource(ref.watch(graphQLApiProvider)),
     );
 
 final charactersRestDataSourceProvider = Provider<CharactersRemoteDataSource>(

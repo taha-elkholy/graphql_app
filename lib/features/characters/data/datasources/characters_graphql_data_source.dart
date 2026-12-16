@@ -1,17 +1,17 @@
 import 'package:graphql_app/core/error/app_exception.dart';
-import 'package:graphql_app/core/network/api_client.dart';
+import 'package:graphql_app/core/network/graphql_api.dart';
 import 'package:graphql_app/features/characters/data/datasources/characters_remote_data_source.dart';
 import 'package:graphql_app/features/characters/data/models/character_details_model.dart';
 import 'package:graphql_app/features/characters/data/models/character_model.dart';
 
 class CharactersGraphQLDataSource implements CharactersRemoteDataSource {
-  const CharactersGraphQLDataSource(this._client);
+  const CharactersGraphQLDataSource(this._api);
 
-  final ApiClient _client;
+  final GraphQLApi _api;
 
   @override
   Future<CharactersPageModel> getCharacters({required int page}) {
-    return _client.graphQL(
+    return _api.query(
       _charactersQuery,
       variables: {'page': page},
       parse: (data) => CharactersPageModel.fromMap(
@@ -22,7 +22,7 @@ class CharactersGraphQLDataSource implements CharactersRemoteDataSource {
 
   @override
   Future<CharacterDetailsModel> getCharacter({required int characterId}) {
-    return _client.graphQL(
+    return _api.query(
       _characterQuery,
       variables: {'id': characterId},
       parse: (data) {
