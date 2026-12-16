@@ -1,5 +1,5 @@
 name: graphql_app
-description: "A new Flutter project."
+description: "GraphQL vs REST in Flutter, side by side on the Rick and Morty API."
 
 publish_to: "none"
 
