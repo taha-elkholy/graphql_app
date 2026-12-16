@@ -13,11 +13,20 @@ class GraphQLApi {
   Future<T> query<T>(
     String query, {
     Map<String, dynamic>? variables,
+    bool forceRefresh = false,
     required T Function(Map<String, dynamic> data) parse,
   }) async {
     try {
       final result = await _client.query(
-        QueryOptions(document: gql(query), variables: variables ?? const {}),
+        QueryOptions(
+          document: gql(query),
+          variables: variables ?? const {},
+          // networkOnly skips the cache but still writes the answer into it,
+          // so the next cacheFirst read gets the fresh copy.
+          fetchPolicy: forceRefresh
+              ? FetchPolicy.networkOnly
+              : FetchPolicy.cacheFirst,
+        ),
       );
       final exception = result.exception;
       if (exception != null) throw AppException(_messageFor(exception));

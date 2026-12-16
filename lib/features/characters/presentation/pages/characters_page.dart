@@ -25,7 +25,8 @@ class CharactersPage extends ConsumerWidget {
           // The page shows a failed refresh from the provider's state, so the
           // future only has to finish; its error is not rethrown here.
           onRefresh: () => ref
-              .refresh(charactersProvider.future)
+              .read(charactersProvider.notifier)
+              .refresh()
               .then((_) {}, onError: (_) {}),
           child: state.isEmpty
               ? const _EmptyList()

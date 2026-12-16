@@ -24,8 +24,10 @@ class CharacterDetailsPage extends ConsumerWidget {
         body: RefreshIndicator(
           // The page shows a failed refresh from the provider's state, so the
           // future only has to finish; its error is not rethrown here.
-          onRefresh: () =>
-              ref.refresh(provider.future).then((_) {}, onError: (_) {}),
+          onRefresh: () => ref
+              .read(provider.notifier)
+              .refresh()
+              .then((_) {}, onError: (_) {}),
           child: _Body(details: details),
         ),
       ),

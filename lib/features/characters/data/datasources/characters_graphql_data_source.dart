@@ -10,10 +10,14 @@ class CharactersGraphQLDataSource implements CharactersRemoteDataSource {
   final GraphQLApi _api;
 
   @override
-  Future<CharactersPageModel> getCharacters({required int page}) {
+  Future<CharactersPageModel> getCharacters({
+    required int page,
+    bool forceRefresh = false,
+  }) {
     return _api.query(
       _charactersQuery,
       variables: {'page': page},
+      forceRefresh: forceRefresh,
       parse: (data) => CharactersPageModel.fromMap(
         data['characters'] as Map<String, dynamic>,
       ),
@@ -21,10 +25,14 @@ class CharactersGraphQLDataSource implements CharactersRemoteDataSource {
   }
 
   @override
-  Future<CharacterDetailsModel> getCharacter({required int characterId}) {
+  Future<CharacterDetailsModel> getCharacter({
+    required int characterId,
+    bool forceRefresh = false,
+  }) {
     return _api.query(
       _characterQuery,
       variables: {'id': characterId},
+      forceRefresh: forceRefresh,
       parse: (data) {
         // GraphQL answers a missing id with HTTP 200 and a null character,
         // where REST answers 404; both must fail the same way.

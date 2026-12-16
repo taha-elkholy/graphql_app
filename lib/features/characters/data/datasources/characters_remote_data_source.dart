@@ -2,6 +2,12 @@ import 'package:graphql_app/features/characters/data/models/character_details_mo
 import 'package:graphql_app/features/characters/data/models/character_model.dart';
 
 abstract class CharactersRemoteDataSource {
-  Future<CharactersPageModel> getCharacters({required int page});
-  Future<CharacterDetailsModel> getCharacter({required int characterId});
+  Future<CharactersPageModel> getCharacters({
+    required int page,
+    bool forceRefresh = false,
+  });
+  Future<CharacterDetailsModel> getCharacter({
+    required int characterId,
+    bool forceRefresh = false,
+  });
 }

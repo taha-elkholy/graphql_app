@@ -3,8 +3,12 @@ import 'package:graphql_app/features/characters/domain/entities/character_detail
 import 'package:graphql_app/features/characters/domain/entities/character_entity.dart';
 
 abstract class CharactersRepository {
-  Future<Result<CharactersPageEntity>> getCharacters({required int page});
+  Future<Result<CharactersPageEntity>> getCharacters({
+    required int page,
+    bool forceRefresh = false,
+  });
   Future<Result<CharacterDetailsEntity>> getCharacter({
     required int characterId,
+    bool forceRefresh = false,
   });
 }

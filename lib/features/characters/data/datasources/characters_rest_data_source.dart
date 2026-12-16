@@ -6,13 +6,19 @@ import 'package:graphql_app/features/characters/data/models/character_model.dart
 /// REST needs three requests for what GraphQL returns in one query: the
 /// characters first, then their locations and their episodes, each fetched
 /// in one batch by id.
+///
+/// REST has no cache in this project, so every call already reaches the
+/// network and forceRefresh is ignored.
 class CharactersRestDataSource implements CharactersRemoteDataSource {
   const CharactersRestDataSource(this._client);
 
   final ApiClient _client;
 
   @override
-  Future<CharactersPageModel> getCharacters({required int page}) async {
+  Future<CharactersPageModel> getCharacters({
+    required int page,
+    bool forceRefresh = false,
+  }) async {
     final charactersPage = await _client.get(
       '/api/character',
       queryParameters: {'page': page},
@@ -40,7 +46,10 @@ class CharactersRestDataSource implements CharactersRemoteDataSource {
   }
 
   @override
-  Future<CharacterDetailsModel> getCharacter({required int characterId}) async {
+  Future<CharacterDetailsModel> getCharacter({
+    required int characterId,
+    bool forceRefresh = false,
+  }) async {
     final character = await _client.get(
       '/api/character/$characterId',
       parse: (json) => _parseCharacterDetails(json as Map<String, dynamic>),

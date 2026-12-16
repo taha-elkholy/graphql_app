@@ -16,9 +16,13 @@ class CharactersRepositoryImpl implements CharactersRepository {
   @override
   Future<Result<CharactersPageEntity>> getCharacters({
     required int page,
+    bool forceRefresh = false,
   }) async {
     try {
-      final model = await _remoteDataSource.getCharacters(page: page);
+      final model = await _remoteDataSource.getCharacters(
+        page: page,
+        forceRefresh: forceRefresh,
+      );
       return Result.success(model.toEntity());
     } on AppException catch (error) {
       return Result.failed(error.toFailure());
@@ -28,10 +32,12 @@ class CharactersRepositoryImpl implements CharactersRepository {
   @override
   Future<Result<CharacterDetailsEntity>> getCharacter({
     required int characterId,
+    bool forceRefresh = false,
   }) async {
     try {
       final model = await _remoteDataSource.getCharacter(
         characterId: characterId,
+        forceRefresh: forceRefresh,
       );
       return Result.success(model.toEntity());
     } on AppException catch (error) {

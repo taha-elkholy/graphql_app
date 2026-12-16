@@ -40,12 +40,8 @@ final graphQLClientProvider = Provider<GraphQLClient>((ref) {
   final httpLink = HttpLink(_graphQLUrl);
   return GraphQLClient(
     link: kDebugMode ? _logLink.concat(httpLink) : httpLink,
-    cache: GraphQLCache(),
-    // No caching yet, so GraphQL behaves exactly like REST; how to cache
-    // both is decided separately.
-    defaultPolicies: DefaultPolicies(
-      query: Policies(fetch: FetchPolicy.noCache),
-    ),
+    // Lives in memory only, so it is empty again every time the app starts.
+    cache: GraphQLCache(store: InMemoryStore()),
     queryRequestTimeout: _timeout,
   );
 });
