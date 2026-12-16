@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gql/ast.dart';
 import 'package:graphql/client.dart';
 import 'package:graphql_app/core/network/api_client.dart';
 import 'package:graphql_app/core/network/graphql_api.dart';
@@ -46,8 +47,15 @@ final graphQLClientProvider = Provider<GraphQLClient>((ref) {
   );
 });
 
+// Only a request that misses the cache reaches the link, so a cache hit
+// prints nothing.
 final _logLink = Link.function((request, [forward]) {
-  debugPrint('POST $_graphQLUrl');
+  final operationName = request.operation.document.definitions
+      .whereType<OperationDefinitionNode>()
+      .firstOrNull
+      ?.name
+      ?.value;
+  debugPrint('POST $_graphQLUrl $operationName');
   return forward!(request);
 });
 
