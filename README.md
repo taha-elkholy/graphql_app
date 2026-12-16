@@ -66,15 +66,12 @@ query, and the server does the combining.
 
 The same data doesn't always behave the same way over both:
 
-- **A missing character.** REST answers `404`. GraphQL answers `200` with
-  `character: null`. The GraphQL data source turns that null into the same
-  error REST gives, so the UI can't tell them apart.
-- **Ids.** REST sends them as numbers, GraphQL as strings. The models read
-  both as text.
+- **A missing character.** REST answers `404`. GraphQL answers `200` with `character: null`. The GraphQL data source turns that null into the same error REST gives, so the UI can't tell them apart.
+- **Ids.** REST sends them as numbers, GraphQL as strings. The models read both as text.
 - **A rejected query.** GraphQL returns `400` with the reason inside an
   `errors` list in the body, not in the status code.
-- **`__typename`.** The `graphql` client adds it to every object you ask for.
-  Its cache needs it.
+- **`__typename`.** The `graphql` client adds it to every object you ask for. Its cache needs it.
+- **Limiting a list.** The list card shows only a character's first episode, but this schema's `episode` field takes no arguments, so the list query gets every episode of every character. REST fetches only the first one. GraphQL lets you choose the fields. Whether you can limit how many items come back depends on how the schema was designed.
 
 ## Caching
 
