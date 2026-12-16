@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:graphql_app/core/error/app_failure.dart';
 import 'package:graphql_app/core/network/network_providers.dart';
+import 'package:graphql_app/core/widgets/empty_view.dart';
+import 'package:graphql_app/core/widgets/error_view.dart';
+import 'package:graphql_app/core/widgets/loading_view.dart';
 import 'package:graphql_app/features/characters/presentation/providers/characters_notifier.dart';
 import 'package:graphql_app/features/characters/presentation/widgets/character_card.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,9 +21,18 @@ class CharactersPage extends ConsumerWidget {
         actions: const [_SourceSwitch()],
       ),
       body: characters.when(
-        data: (state) => _CharactersList(state: state),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => _ErrorView(
+        data: (state) => RefreshIndicator(
+          // The page shows a failed refresh from the provider's state, so the
+          // future only has to finish; its error is not rethrown here.
+          onRefresh: () => ref
+              .refresh(charactersProvider.future)
+              .then((_) {}, onError: (_) {}),
+          child: state.isEmpty
+              ? const _EmptyList()
+              : _CharactersList(state: state),
+        ),
+        loading: () => const LoadingView(),
+        error: (error, _) => ErrorView(
           error: error,
           onRetry: () => ref.invalidate(charactersProvider),
         ),
@@ -42,6 +54,22 @@ class _SourceSwitch extends ConsumerWidget {
         Switch(
           value: useGraphQL,
           onChanged: (_) => ref.read(useGraphQLProvider.notifier).toggle(),
+        ),
+      ],
+    );
+  }
+}
+
+class _EmptyList extends StatelessWidget {
+  const _EmptyList();
+
+  @override
+  Widget build(BuildContext context) {
+    return const CustomScrollView(
+      slivers: [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: EmptyView(message: 'No characters found.'),
         ),
       ],
     );
@@ -89,46 +117,18 @@ class _CharactersList extends ConsumerWidget {
 class _LoadMoreFooter extends StatelessWidget {
   const _LoadMoreFooter({required this.error, required this.onRetry});
 
-  final String? error;
+  final AppFailure? error;
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final message = error;
+    final failure = error;
 
     return Padding(
       padding: const EdgeInsets.all(16),
-      child: Center(
-        child: message == null
-            ? const CircularProgressIndicator()
-            : _ErrorView(error: AppFailure(message), onRetry: onRetry),
-      ),
-    );
-  }
-}
-
-class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.error, required this.onRetry});
-
-  final Object error;
-  final VoidCallback onRetry;
-
-  String get _message => switch (error) {
-    AppFailure(:final message) => message,
-    _ => 'Something went wrong. Please try again.',
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: .min,
-        spacing: 8,
-        children: [
-          Text(_message, textAlign: .center),
-          FilledButton.tonal(onPressed: onRetry, child: const Text('Retry')),
-        ],
-      ),
+      child: failure == null
+          ? const LoadingView()
+          : ErrorView(error: failure, onRetry: onRetry),
     );
   }
 }

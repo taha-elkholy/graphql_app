@@ -1,9 +1,11 @@
 import 'package:graphql_app/core/network/api_client.dart';
 import 'package:graphql_app/features/characters/data/datasources/characters_remote_data_source.dart';
+import 'package:graphql_app/features/characters/data/models/character_details_model.dart';
 import 'package:graphql_app/features/characters/data/models/character_model.dart';
 
-/// REST needs three requests for what GraphQL returns in one: the characters
-/// page, then the locations and the first episodes, each fetched in one batch.
+/// REST needs three requests for what GraphQL returns in one query: the
+/// characters first, then their locations and their episodes, each fetched
+/// in one batch by id.
 class CharactersRestDataSource implements CharactersRemoteDataSource {
   const CharactersRestDataSource(this._client);
 
@@ -32,9 +34,29 @@ class CharactersRestDataSource implements CharactersRemoteDataSource {
     return CharactersPageModel(
       info: charactersPage.info,
       results: characters
-          .map((character) => _combine(character, locations, episodes))
+          .map((character) => _combineCharacter(character, locations, episodes))
           .toList(),
     );
+  }
+
+  @override
+  Future<CharacterDetailsModel> getCharacter({required int characterId}) async {
+    final character = await _client.get(
+      '/api/character/$characterId',
+      parse: (json) => _parseCharacterDetails(json as Map<String, dynamic>),
+    );
+
+    final locations = await _getByIds('/api/location', [
+      character.origin?.id,
+      character.location?.id,
+    ], LocationDetailsModel.fromMap);
+    final episodes = await _getByIds(
+      '/api/episode',
+      character.episode?.map((episode) => episode.id) ?? const [],
+      EpisodeDetailsModel.fromMap,
+    );
+
+    return _combineCharacterDetails(character, locations, episodes);
   }
 
   Future<Map<String, T>> _getByIds<T>(
@@ -95,7 +117,7 @@ class CharactersRestDataSource implements CharactersRemoteDataSource {
     return id == null || id.isEmpty ? null : id;
   }
 
-  CharacterModel _combine(
+  CharacterModel _combineCharacter(
     CharacterModel character,
     Map<String, LastLocationModel> locations,
     Map<String, EpisodeModel> episodes,
@@ -109,6 +131,54 @@ class CharactersRestDataSource implements CharactersRemoteDataSource {
       species: character.species,
       location: locations[character.location?.id] ?? character.location,
       episode: firstEpisode == null ? const [] : [firstEpisode],
+    );
+  }
+
+  CharacterDetailsModel _parseCharacterDetails(Map<String, dynamic> json) {
+    final episodeUrls = json['episode'] as List<dynamic>? ?? const [];
+    return CharacterDetailsModel(
+      id: json['id']?.toString(),
+      name: json['name'] as String?,
+      image: json['image'] as String?,
+      status: json['status'] as String?,
+      species: json['species'] as String?,
+      type: json['type'] as String?,
+      gender: json['gender'] as String?,
+      origin: _parsePlace(json['origin'] as Map<String, dynamic>?),
+      location: _parsePlace(json['location'] as Map<String, dynamic>?),
+      episode: episodeUrls
+          .map((url) => EpisodeDetailsModel(id: _idFromUrl(url as String?)))
+          .toList(),
+    );
+  }
+
+  /// REST nests a place as its name and url only; the url is empty when the
+  /// place is unknown, which leaves the id null and skips it in the batch.
+  LocationDetailsModel _parsePlace(Map<String, dynamic>? json) {
+    return LocationDetailsModel(
+      id: _idFromUrl(json?['url'] as String?),
+      name: json?['name'] as String?,
+    );
+  }
+
+  CharacterDetailsModel _combineCharacterDetails(
+    CharacterDetailsModel character,
+    Map<String, LocationDetailsModel> locations,
+    Map<String, EpisodeDetailsModel> episodes,
+  ) {
+    return CharacterDetailsModel(
+      id: character.id,
+      name: character.name,
+      image: character.image,
+      status: character.status,
+      species: character.species,
+      type: character.type,
+      gender: character.gender,
+      origin: locations[character.origin?.id] ?? character.origin,
+      location: locations[character.location?.id] ?? character.location,
+      episode: character.episode
+          ?.map((episode) => episodes[episode.id] ?? episode)
+          .toList(),
     );
   }
 }

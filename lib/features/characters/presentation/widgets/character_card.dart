@@ -9,10 +9,15 @@ class CharacterCard extends StatelessWidget {
 
   final CharacterEntity character;
 
+  String get _locationText {
+    final location = character.lastLocation;
+    if (location.dimension.isEmpty) return location.name;
+    return '${location.name} · ${location.dimension}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final location = character.lastLocation;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -52,10 +57,7 @@ class CharacterCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      _Fact(
-                        label: 'Last known location',
-                        value: '${location.name} · ${location.dimension}',
-                      ),
+                      _Fact(label: 'Last known location', value: _locationText),
                       _Fact(
                         label: 'First seen in',
                         value: character.firstEpisodeName,
