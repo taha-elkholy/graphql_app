@@ -81,22 +81,10 @@ query Character($id: ID!) {
     type
     gender
     origin {
-      id
-      name
-      type
-      dimension
-      residents {
-        id
-      }
+      ...PlaceFields
     }
     location {
-      id
-      name
-      type
-      dimension
-      residents {
-        id
-      }
+      ...PlaceFields
     }
     episode {
       id
@@ -104,6 +92,16 @@ query Character($id: ID!) {
       air_date
       episode
     }
+  }
+}
+
+fragment PlaceFields on Location {
+  id
+  name
+  type
+  dimension
+  residents {
+    id
   }
 }
 ''';
