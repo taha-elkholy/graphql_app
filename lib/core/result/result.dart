@@ -6,7 +6,7 @@ sealed class Result<T> {
   const Result();
 
   const factory Result.success(T data) = Success<T>;
-  const factory Result.failed(AppFailure failure) = Error<T>;
+  const factory Result.failed(AppFailure failure) = Failed<T>;
 
   R fold<R>({
     required R Function(T data) onSuccess,
@@ -14,7 +14,7 @@ sealed class Result<T> {
   }) {
     return switch (this) {
       Success(:final data) => onSuccess(data),
-      Error(:final failure) => onError(failure),
+      Failed(:final failure) => onError(failure),
     };
   }
 }
@@ -27,8 +27,8 @@ final class Success<T> extends Result<T> {
 }
 
 @immutable
-final class Error<T> extends Result<T> {
-  const Error(this.failure);
+final class Failed<T> extends Result<T> {
+  const Failed(this.failure);
 
   final AppFailure failure;
 }

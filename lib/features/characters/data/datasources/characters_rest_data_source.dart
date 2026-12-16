@@ -26,15 +26,17 @@ class CharactersRestDataSource implements CharactersRemoteDataSource {
     );
     final characters = charactersPage.results ?? const [];
 
-    final locations = await _getByIds(
-      '/api/location',
-      characters.map((character) => character.location?.id),
-      LastLocationModel.fromMap,
-    );
-    final episodes = await _getByIds(
-      '/api/episode',
-      characters.map((character) => character.episode?.firstOrNull?.id),
-      EpisodeModel.fromMap,
+    final (locations, episodes) = await _inParallel(
+      _getByIds(
+        '/api/location',
+        characters.map((character) => character.location?.id),
+        LastLocationModel.fromMap,
+      ),
+      _getByIds(
+        '/api/episode',
+        characters.map((character) => character.episode?.firstOrNull?.id),
+        EpisodeModel.fromMap,
+      ),
     );
 
     return CharactersPageModel(
@@ -55,17 +57,27 @@ class CharactersRestDataSource implements CharactersRemoteDataSource {
       parse: (json) => _parseCharacterDetails(json as Map<String, dynamic>),
     );
 
-    final locations = await _getByIds('/api/location', [
-      character.origin?.id,
-      character.location?.id,
-    ], LocationDetailsModel.fromMap);
-    final episodes = await _getByIds(
-      '/api/episode',
-      character.episode?.map((episode) => episode.id) ?? const [],
-      EpisodeDetailsModel.fromMap,
+    final (locations, episodes) = await _inParallel(
+      _getByIds('/api/location', [
+        character.origin?.id,
+        character.location?.id,
+      ], LocationDetailsModel.fromMap),
+      _getByIds(
+        '/api/episode',
+        character.episode?.map((episode) => episode.id) ?? const [],
+        EpisodeDetailsModel.fromMap,
+      ),
     );
 
     return _combineCharacterDetails(character, locations, episodes);
+  }
+
+  /// Future.wait rethrows the first error as it is, so it stays an
+  /// AppException. Awaiting the two futures one after the other instead would
+  /// leave the second one's error unhandled while the first is awaited.
+  Future<(A, B)> _inParallel<A, B>(Future<A> first, Future<B> second) async {
+    await Future.wait([first, second], eagerError: true);
+    return (await first, await second);
   }
 
   Future<Map<String, T>> _getByIds<T>(
